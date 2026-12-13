@@ -474,6 +474,27 @@
       .card-order { margin-top: 10px; width: 100%; padding: 0 8px; font-size: 13px; }
       @media (min-width: 720px) { .card-order { font-size: 14px; } }
 
+      /* ---------- Ver mais (30 peças por vez na grade) ---------- */
+      .load-more {
+        display: flex; flex-direction: column; align-items: center;
+        gap: 10px; margin: 20px 0 8px; text-align: center;
+      }
+      .load-more-count { margin: 0; font-size: 14px; color: var(--dim); }
+      .load-more-count strong { color: var(--text); }
+      .load-more-btn {
+        width: min(420px, 100%); min-height: 52px; padding: 0 28px;
+        font-family: "Sora", system-ui, sans-serif; font-size: 15.5px;
+        background: linear-gradient(115deg, #0b3a6e, #0070d9); color: #fff;
+        box-shadow: 0 10px 22px rgba(0, 112, 217, 0.28);
+      }
+      .load-more-btn:active { background: linear-gradient(115deg, #0b3a6e, #0057b8); }
+      .load-more-btn:focus-visible { outline: 3px solid var(--featured-title); outline-offset: 2px; }
+      .load-more-btn svg {
+        width: 19px; height: 19px; fill: none; stroke: currentColor;
+        stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; flex: none;
+      }
+      .card:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+
       .empty, .loading {
         text-align: center; color: var(--dim); padding: 48px 16px; font-size: 15px; line-height: 1.6;
       }
@@ -1177,6 +1198,16 @@
       var CATEGORIES = ["Figuras", "Games e Geek", "Natal e Religioso", "Casa e Utilidades", "Fidgets"];
       var selectedCategory = "Todos";
       var onlyProntaEntrega = false;
+      // Grade principal: mostra 30 peças por vez, com botão "Ver mais
+      // peças" pra revelar as próximas 30. A vitrine Mais vendidos não
+      // entra nessa conta. Qualquer mudança de busca, categoria, filtro
+      // Pronta entrega ou ordenação volta pra primeiras 30.
+      var PAGE_SIZE = 30;
+      var visibleCount = PAGE_SIZE;
+      function resetVisibleAndRender() {
+        visibleCount = PAGE_SIZE;
+        render();
+      }
 
       // Categoria inicial inferida pelo nome, usada enquanto o SQL de
       // categorias nao foi rodado ou quando a peca ainda nao tem categoria
@@ -1317,7 +1348,10 @@
         var stillExists = list.some(function (entry) {
           return normalize(entry.label) === normalize(selectedCategory);
         });
-        if (!stillExists) selectedCategory = "Todos";
+        if (!stillExists) {
+          if (selectedCategory !== "Todos") visibleCount = PAGE_SIZE;
+          selectedCategory = "Todos";
+        }
         catsEl.innerHTML = list.map(function (entry) {
           var active = normalize(selectedCategory) === normalize(entry.label);
           return '<button type="button" class="cat-chip" data-cat="' + esc(entry.label) + '" aria-pressed="' + active + '">' +
@@ -1326,7 +1360,7 @@
         catsEl.querySelectorAll("[data-cat]").forEach(function (btn) {
           btn.addEventListener("click", function () {
             selectedCategory = btn.getAttribute("data-cat");
-            render();
+            resetVisibleAndRender();
           });
         });
         renderSeloFilter();
@@ -1353,7 +1387,7 @@
           (onlyProntaEntrega ? '<span class="selo-filter-note">Mostrando só peças prontas para entrega</span>' : "");
         document.getElementById("prontaEntregaToggle").addEventListener("click", function () {
           onlyProntaEntrega = !onlyProntaEntrega;
-          render();
+          resetVisibleAndRender();
         });
       }
 
@@ -1554,9 +1588,23 @@
             "</div>";
           return;
         }
-        var html = '<div class="grid">' + list.map(function (p, i) {
+        // Só as primeiras visibleCount peças da lista já filtrada e
+        // ordenada; o resto aparece de 30 em 30 pelo "Ver mais peças".
+        var shown = list.slice(0, visibleCount);
+        var html = '<div class="grid" id="productGrid">' + shown.map(function (p, i) {
           return cardHtml(p, "data-open", i, false);
         }).join("") + "</div>";
+        if (list.length > PAGE_SIZE) {
+          html += '<div class="load-more">' +
+            '<p class="load-more-count" aria-live="polite">Mostrando <strong>' + shown.length +
+            "</strong> de <strong>" + list.length + "</strong> peças</p>";
+          if (shown.length < list.length) {
+            html += '<button type="button" class="btn load-more-btn" id="loadMoreBtn" aria-controls="productGrid">' +
+              "Ver mais peças" +
+              '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9.5 12 16l6.5-6.5"/></svg></button>';
+          }
+          html += "</div>";
+        }
         contentEl.innerHTML = html;
         var buttons = contentEl.querySelectorAll("[data-open]");
         buttons.forEach(function (btn) {
@@ -1564,6 +1612,23 @@
             openLightbox(list[Number(btn.getAttribute("data-open"))]);
           });
         });
+        var loadMoreBtn = document.getElementById("loadMoreBtn");
+        if (loadMoreBtn) {
+          loadMoreBtn.addEventListener("click", function () {
+            var firstNew = shown.length;
+            visibleCount += PAGE_SIZE;
+            render();
+            // Sem pular a rolagem: a página fica onde estava (as peças
+            // novas entram logo abaixo) e o foco vai pra primeira peça
+            // recém-revelada, pra continuar navegando a partir dela.
+            var grid = document.getElementById("productGrid");
+            var card = grid && grid.children[firstNew];
+            if (card) {
+              card.setAttribute("tabindex", "-1");
+              card.focus({ preventScroll: true });
+            }
+          });
+        }
       }
 
       // ---------- Carrinho pro WhatsApp ----------
@@ -1937,8 +2002,8 @@
         closeCart();
       });
 
-      searchEl.addEventListener("input", render);
-      sortEl.addEventListener("change", render);
+      searchEl.addEventListener("input", resetVisibleAndRender);
+      sortEl.addEventListener("change", resetVisibleAndRender);
 
       function fetchJson(path) {
         return fetch(SUPABASE_URL + "/rest/v1/" + path, {
