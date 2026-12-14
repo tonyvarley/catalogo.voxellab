@@ -855,6 +855,63 @@
         width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
         background: rgba(255,255,255,0.16); color: #fff; font-size: 20px; line-height: 1;
       }
+
+      /* ---------- PC: tela cheia, preenchendo tudo ----------
+         No computador o catálogo não fica preso numa coluna no meio
+         da tela: cabeçalho, banner, promoções, mais vendidos e a
+         grade ocupam a largura inteira, só com uma margem nas
+         bordas. Banner e cards crescem junto pra não ficar vazio.
+         Celular e tablet (abaixo de 1024px) continuam como estavam. */
+      @media (min-width: 1024px) {
+        .wrap {
+          max-width: none; width: 100%;
+          padding-left: clamp(32px, 3vw, 56px);
+          padding-right: clamp(32px, 3vw, 56px);
+        }
+        .top-in { padding-top: 14px; padding-bottom: 14px; }
+
+        .hero-banner {
+          margin-top: 24px;
+          padding: clamp(40px, 4vw, 64px);
+          column-gap: clamp(40px, 5vw, 88px);
+        }
+        .hero-title { max-width: 840px; font-size: clamp(56px, 4.6vw, 78px); }
+        .hero-subtitle { max-width: 680px; font-size: 19px; }
+        .hero-visual { width: min(100%, 500px); }
+
+        .promo-strip { margin-top: 20px; padding: 18px 24px; }
+        .promo-text strong { font-size: 18px; }
+        .promo-text span { font-size: 14.5px; }
+
+        .featured { margin-top: 32px; padding: 28px 26px 24px; }
+        .featured .card { flex-basis: 248px; width: 248px; }
+
+        .toolbar { margin-top: 24px; }
+        .grid, .skeleton-grid {
+          grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+          gap: 20px;
+        }
+
+        .custom-order { padding: 34px 36px; }
+        .custom-order-copy p { max-width: 780px; font-size: 16px; }
+        .how { padding: 30px 32px; }
+        .how-step, .how-card { padding: 20px; }
+
+        .cart-panel { width: min(480px, 100%); }
+        .lb-box { max-width: 620px; }
+        .wa-float, .cart-float { right: clamp(32px, 3vw, 56px); }
+      }
+      /* Monitor bem largo: cards um pouco maiores, ainda preenchendo
+         a tela inteira de ponta a ponta */
+      @media (min-width: 1600px) {
+        .featured .card { flex-basis: 268px; width: 268px; }
+        .grid, .skeleton-grid {
+          grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+          gap: 22px;
+        }
+        .card-name { font-size: 16px; }
+        .card-price { font-size: 21px; }
+      }
     </style>
   </head>
   <body>
