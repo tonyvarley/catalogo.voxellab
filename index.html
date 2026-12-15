@@ -2120,8 +2120,12 @@
       body.intro-open:not(.intro-revealing) .hero-banner::before,
       body.intro-open:not(.intro-revealing) .hero-banner::after { opacity: 0; }
       /* Antes de a digitação começar, nem o título inteiro
-         nem a imagem piscam na tela. */
-      body.intro-open:not(.intro-playing):not(.intro-revealing) .hero-title { visibility: hidden; }
+         nem a imagem piscam na tela. O opacity: 0 é
+         indispensável: no celular, só o visibility: hidden
+         não esconde o "VoxelLab" em degradê
+         (background-clip: text), e o nome já entrava
+         aparecendo, com a digitação por cima dele. */
+      body.intro-open:not(.intro-playing):not(.intro-revealing) .hero-title { visibility: hidden; opacity: 0; }
       body.intro-open:not(.intro-playing):not(.intro-revealing) .hero-slide-main .hero-logo-card { opacity: 0; }
       /* A revelação: o resto aparece, um depois do outro, por
          cima do azul que vai sumindo. */
@@ -2170,8 +2174,11 @@
          título já nasce com a quebra de linha final (no celular
          o "imprime." inteiro embaixo, como no banner), só vai
          aparecendo letra por letra. */
-      .intro-type-char { visibility: hidden; }
-      .intro-type-char.shown { visibility: visible; animation: introCharPop 0.18s ease both; }
+      /* opacity: 0 junto do visibility: hidden pelo mesmo
+         motivo acima — letra em degradê escondida só com
+         visibility vaza no celular. */
+      .intro-type-char { visibility: hidden; opacity: 0; }
+      .intro-type-char.shown { visibility: visible; opacity: 1; animation: introCharPop 0.18s ease both; }
       .intro-type-cursor {
         display: inline-block; width: 0.07em; height: 0.88em; margin-left: 0.06em;
         vertical-align: -0.07em; border-radius: 999px; background: #7fd0ff;
@@ -2251,6 +2258,12 @@
       body.intro-open .hero-title,
       body.intro-open .hero-slide-main .hero-logo-card {
         opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+      }
+      /* Sem JS a entrada não roda: título e imagem voltam,
+         vencendo a regra que os esconde antes de digitar. */
+      body.intro-open:not(.intro-playing):not(.intro-revealing) .hero-title,
+      body.intro-open:not(.intro-playing):not(.intro-revealing) .hero-slide-main .hero-logo-card {
+        opacity: 1; visibility: visible;
       }
       body.intro-open .hero-banner::before { opacity: 0.34; }
       body.intro-open .hero-banner::after { opacity: 1; }
@@ -4521,14 +4534,14 @@
           title.textContent = "";
           title.setAttribute("aria-label", "Você imagina, a VoxelLab imprime.");
           var chars = [];
-          function addText(text, parent) {
+          function addText(text, parent, extraClass) {
             Array.prototype.forEach.call(text, function (letter) {
               if (letter === " ") {
                 parent.appendChild(document.createTextNode(" "));
                 return;
               }
               var span = document.createElement("span");
-              span.className = "intro-type-char";
+              span.className = "intro-type-char" + (extraClass ? " " + extraClass : "");
               span.setAttribute("aria-hidden", "true");
               span.textContent = letter;
               parent.appendChild(span);
@@ -4538,14 +4551,13 @@
           addText("Você imagina, a ", title);
           var brand = document.createElement("span");
           brand.className = "hero-voxellab";
-          var silver = document.createElement("span");
-          silver.className = "brand-silver";
-          var blue = document.createElement("span");
-          blue.className = "brand-blue";
-          addText("Voxel", silver);
-          addText("Lab", blue);
-          brand.appendChild(silver);
-          brand.appendChild(blue);
+          // Degradê em cada letra, não na palavra inteira:
+          // com o background-clip: text no pai, o celular
+          // pintava o "VoxelLab" inteiro mesmo com as letras
+          // escondidas, e a digitação passava por cima. Como
+          // o degradê é vertical, letra por letra fica igual.
+          addText("Voxel", brand, "brand-silver");
+          addText("Lab", brand, "brand-blue");
           title.appendChild(brand);
           addText(" imprime.", title);
           var cursor = document.createElement("span");
