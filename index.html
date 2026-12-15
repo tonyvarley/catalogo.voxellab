@@ -3396,7 +3396,11 @@
       }
       function cartWaLink() {
         var totals = cartTotals();
-        var lines = ["Olá! Quero fazer um pedido pelo catálogo da VoxelLab:"];
+        // Mensagem em texto puro (sem itálico nem negrito do WhatsApp):
+        // linha em branco depois da entrada, itens com a quantidade
+        // juntinhos um embaixo do outro e outra linha em branco antes
+        // do bloco de subtotal/desconto/total.
+        var lines = ["Olá! Quero fazer um pedido pelo catálogo da VoxelLab:", ""];
         var hasConsulta = false;
         cartEntries().forEach(function (e) {
           var item = e.item;
@@ -3417,11 +3421,14 @@
             lines.push("• " + item.qty + "x " + displayName(item.nome) + " - sob consulta");
           }
         });
+        lines.push("");
         if (totals.discount > 0) {
           lines.push("Subtotal: " + brl.format(totals.subtotal / 100));
           lines.push(promoLabel(totals.promo) + ": -" + brl.format(totals.discount / 100));
         }
         lines.push("Total: " + brl.format(totals.total / 100) + (hasConsulta ? " (sem as peças sob consulta)" : ""));
+        lines.push("");
+        lines.push("Poderia me passar mais informações!");
         return WA_BASE + "?text=" + encodeURIComponent(lines.join("\n"));
       }
       function renderCart() {
